@@ -18,11 +18,22 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { MapPin } from 'lucide-react';
+import { MapPin, Upload } from 'lucide-react';
+
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
 
 const formSchema = z.object({
   location: z.string().min(2, { message: 'Location must be at least 2 characters.' }),
   description: z.string().min(10, { message: 'Description must be at least 10 characters.' }),
+  image: z
+    .any()
+    .refine((files) => files?.length == 1, 'Image is required.')
+    .refine((files) => files?.[0]?.size <= MAX_FILE_SIZE, `Max file size is 5MB.`)
+    .refine(
+      (files) => ACCEPTED_IMAGE_TYPES.includes(files?.[0]?.type),
+      '.jpg, .jpeg, .png and .webp files are accepted.'
+    ),
 });
 
 export function ComplaintForm() {
@@ -33,6 +44,7 @@ export function ComplaintForm() {
     defaultValues: {
       location: '',
       description: '',
+      image: undefined,
     },
   });
 
@@ -86,6 +98,27 @@ export function ComplaintForm() {
                       {...field}
                     />
                   </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="image"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Upload Photo</FormLabel>
+                  <FormControl>
+                    <div className="relative">
+                      <Upload className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <Input
+                        type="file"
+                        className="pl-10 file:text-foreground"
+                        onChange={(e) => field.onChange(e.target.files)}
+                      />
+                    </div>
+                  </FormControl>
+                  <FormDescription>A picture helps us assess the situation faster.</FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
